@@ -120,6 +120,9 @@ pub async fn create_window_reports(
                 .write_batch(&mut batch)
                 .await
                 .caused_by(trc::location!())?;
+            // The reports of a short window are due at once, before the task
+            // manager's next full scan of their queue.
+            server.notify_queues(batch.queue_notify()).await;
         }
 
         match ready.last() {

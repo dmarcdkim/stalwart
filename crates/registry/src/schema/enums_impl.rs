@@ -5951,6 +5951,7 @@ impl EnumImpl for ExpressionConstant {
             b"discovered" => ExpressionConstant::Discovered,
             b"harvested" => ExpressionConstant::Harvested,
             b"unverified" => ExpressionConstant::Unverified,
+            b"minutely" => ExpressionConstant::Minutely,
         }
         .copied()
     }
@@ -5977,6 +5978,7 @@ impl EnumImpl for ExpressionConstant {
             ExpressionConstant::Discovered => "discovered",
             ExpressionConstant::Harvested => "harvested",
             ExpressionConstant::Unverified => "unverified",
+            ExpressionConstant::Minutely => "minutely",
         }
     }
 
@@ -6006,11 +6008,12 @@ impl EnumImpl for ExpressionConstant {
             17 => Some(ExpressionConstant::Discovered),
             18 => Some(ExpressionConstant::Harvested),
             19 => Some(ExpressionConstant::Unverified),
+            20 => Some(ExpressionConstant::Minutely),
             _ => None,
         }
     }
 
-    const COUNT: usize = 20;
+    const COUNT: usize = 21;
 }
 
 impl serde::Serialize for ExpressionConstant {

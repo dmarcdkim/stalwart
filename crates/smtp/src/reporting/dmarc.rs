@@ -466,6 +466,7 @@ struct DmarcMessage {
     from_addr: CompactString,
     rcpts: Vec<String>,
     message: Vec<u8>,
+    window_secs: u64,
 }
 
 impl DmarcMessage {
@@ -593,6 +594,7 @@ impl DmarcMessage {
             from_addr,
             rcpts: rua,
             message,
+            window_secs: event_to.saturating_sub(event_from),
         })
     }
 
@@ -603,7 +605,9 @@ impl DmarcMessage {
                 self.rcpts.iter(),
                 self.message,
                 &server.core.smtp.report.dmarc_aggregate.sign,
-                ReportType::DmarcAggregate,
+                ReportType::DmarcAggregate {
+                    window_secs: self.window_secs,
+                },
                 span_id,
             )
             .await;

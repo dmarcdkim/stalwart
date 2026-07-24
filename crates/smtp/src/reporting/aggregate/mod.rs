@@ -61,6 +61,10 @@ const TLS_SUCCESS: u8 = 0;
 const TLS_FAILURE: u8 = 1;
 const SEND_DELAY: u64 = 300;
 const SEND_JITTER: u64 = 600;
+// A window shorter than WINDOW_UNIT is only configured because somebody is
+// waiting on its reports. They are compiled as soon as the rows written in the
+// last second of the window are stored, and sent without jitter.
+const SHORT_WINDOW_SEND_DELAY: u64 = 5;
 const DEFAULT_MAX_SIZE: usize = 5 * 1024 * 1024;
 
 pub(crate) fn report_size_limit(max_size: Option<usize>) -> usize {
@@ -133,10 +137,22 @@ impl ReportWindow {
             | (slot & ID_HASH_MASK)
     }
 
+    fn is_short(&self) -> bool {
+        self.end.saturating_sub(self.start) < WINDOW_UNIT
+    }
+
+    fn send_delay(&self) -> u64 {
+        if self.is_short() {
+            SHORT_WINDOW_SEND_DELAY
+        } else {
+            SEND_DELAY
+        }
+    }
+
     fn task(&self, object: ObjectType) -> Option<Task> {
         let task = TaskReportWindow {
             window_end: UTCDateTime::from_timestamp(self.end.cast_signed()),
-            status: TaskStatus::at(self.end.saturating_add(SEND_DELAY).cast_signed()),
+            status: TaskStatus::at(self.end.saturating_add(self.send_delay()).cast_signed()),
         };
         match object {
             ObjectType::DmarcInternalReport => Some(Task::DmarcReportWindow(task)),
@@ -152,7 +168,12 @@ impl ReportItem {
     }
 
     pub(crate) fn deliver_at(&self, window: ReportWindow) -> u64 {
-        window.end + SEND_DELAY + self.item_id % SEND_JITTER
+        let jitter = if window.is_short() {
+            0
+        } else {
+            self.item_id % SEND_JITTER
+        };
+        window.end + window.send_delay() + jitter
     }
 
     fn push_row_prefix(&self, out: &mut Vec<u8>) {
@@ -599,6 +620,9 @@ impl ReportScheduler {
                     let now = now();
                     windows.retain(|(_, end)| end.saturating_add(SEND_DELAY) > now);
                     windows.extend(new_windows);
+                    // A short window is due before the task manager's next
+                    // full scan of the queue.
+                    server.notify_queues(batch.queue_notify()).await;
                 }
             }
             Err(err) => {

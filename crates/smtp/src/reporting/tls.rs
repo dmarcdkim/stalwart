@@ -135,6 +135,7 @@ impl TlsReporting for Server {
 struct TlsPayload {
     json: String,
     compressed_json: Vec<u8>,
+    window_secs: u64,
 }
 
 impl TlsPayload {
@@ -177,6 +178,7 @@ impl TlsPayload {
         Some(TlsPayload {
             json,
             compressed_json,
+            window_secs: event_to.saturating_sub(event_from),
         })
     }
 
@@ -184,6 +186,7 @@ impl TlsPayload {
         let TlsPayload {
             json,
             compressed_json,
+            window_secs,
         } = self;
         let domain_name = report.domain.as_str();
 
@@ -310,7 +313,7 @@ impl TlsPayload {
                             envelope.to.iter(),
                             message,
                             &config.sign,
-                            ReportType::TlsAggregate,
+                            ReportType::TlsAggregate { window_secs },
                             span_id,
                         )
                         .await;

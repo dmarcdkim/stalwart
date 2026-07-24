@@ -1157,6 +1157,7 @@ pub enum ExpressionConstant {
     Discovered = 17,
     Harvested = 18,
     Unverified = 19,
+    Minutely = 20,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -5489,6 +5490,7 @@ pub static KEY_TRUST_CONSTANT: &[ExpressionConstant] = &[
 ];
 
 pub static MTA_AGGREGATE_CONSTANT: &[ExpressionConstant] = &[
+    ExpressionConstant::Minutely,
     ExpressionConstant::Hourly,
     ExpressionConstant::Daily,
     ExpressionConstant::Weekly,
